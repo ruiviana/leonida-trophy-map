@@ -7,11 +7,17 @@
 <meta name="description" content="Fan-made GTA VI companion: an interactive map of Leonida with a full trophy checklist. Tick trophies, show the related collectibles on the map and mark markers as done.">
 <meta name="theme-color" content="#1d1426">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Leonida">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="vendor/maplibre-gl.css">
-<link rel="stylesheet" href="css/style.css?v=20261220c">
+<link rel="stylesheet" href="css/style.css?v=20261220d">
 </head>
 <body>
 <div id="map" aria-label="Map of Leonida"></div>
@@ -34,7 +40,7 @@
   <nav class="tabs" role="tablist">
     <button role="tab" data-tab="trophies" aria-controls="tab-trophies" aria-selected="true">Trophies</button>
     <button role="tab" data-tab="layers" aria-controls="tab-layers" aria-selected="false">Map layers</button>
-    <button role="tab" data-tab="backup" aria-controls="tab-backup" aria-selected="false">Sync &amp; backup</button>
+    <button role="tab" data-tab="backup" aria-controls="tab-backup" aria-selected="false">App &amp; sync</button>
   </nav>
 
   <div class="pb">
@@ -65,6 +71,7 @@
       <div class="lbar">
         <button id="night" class="btn ghost" aria-pressed="false">Day map</button>
         <label class="switch-row"><input id="hide-done" type="checkbox"> Hide done</label>
+        <label class="switch-row"><input id="labels" type="checkbox" checked> Place names</label>
       </div>
       <div class="lbar">
         <button id="trophy-layers" class="btn ghost">Show trophy layers</button>
@@ -75,6 +82,9 @@
     </section>
 
     <section id="tab-backup" role="tabpanel" hidden>
+      <h2>Install as an app</h2>
+      <div id="install-body"></div>
+      <p id="install-note" class="note">The installed app keeps its own ticks, separate from your browser. To bring them across, tap <b>Copy backup code</b> below in the browser, then open the app and use <b>Restore from code</b>.</p>
       <h2>Use it on all your devices</h2>
       <p>Your ticks are saved in this browser. To carry them to your phone, console browser or another computer, copy a backup code here and paste it there.</p>
       <div class="lbar">
@@ -131,7 +141,7 @@
 
 <script src="vendor/maplibre-gl.js"></script>
 <script src="vendor/pmtiles.js"></script>
-<script src="js/trophies.js?v=20261220c"></script>
-<script src="js/app.js?v=20261220c"></script>
+<script src="js/trophies.js?v=20261220d"></script>
+<script src="js/app.js?v=20261220d"></script>
 </body>
 </html>

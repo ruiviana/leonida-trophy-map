@@ -109,6 +109,38 @@ textarea { resize: vertical; font-size: 13px; margin-top: 8px; word-break: break
 .acts { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
 .acts .btn { min-height: 40px; padding: 0 14px; font-size: 15px; }
 .empty { color: var(--mute); padding: 20px 4px; list-style: none; }
+.snote { list-style: none; color: var(--mute); font-size: 13px; margin: -2px 0 -2px; }
+#tab-trophies.searching .seg { opacity: .4; }
+
+/* Checklist inside a trophy card */
+.cl { margin-top: 10px; border-top: 1px solid var(--line); }
+.cl > summary, .clcat > summary { display: flex; align-items: center; gap: 8px; min-height: 44px; cursor: pointer; list-style: none; font-weight: 600; }
+.cl > summary::-webkit-details-marker, .clcat > summary::-webkit-details-marker { display: none; }
+.cl > summary::after, .clcat > summary::after { content: "▾"; color: var(--mute); transition: transform .2s; }
+.cl:not([open]) > summary::after, .clcat:not([open]) > summary::after { transform: rotate(-90deg); }
+.cl > summary small { flex: 1; color: var(--mute); font-weight: 500; font-size: 13px; }
+.clcat { border-top: 1px solid var(--line); }
+.clcat > summary { font-weight: 500; font-size: 15px; }
+.clcat > summary span { flex: 1; }
+.clcat > summary small { color: var(--mute); font-size: 13px; }
+.clcat > summary small.full { color: var(--c); font-weight: 600; }
+.clcat img { width: 26px; height: 26px; flex: none; border-radius: 50%; padding: 4px; }
+.clacts { margin: -4px 0 2px; }
+.clacts .link { min-height: 32px; padding: 4px 0; font-size: 14px; }
+.clitems { list-style: none; margin: 0 0 8px; padding: 0; }
+.clitems li { display: flex; align-items: center; gap: 4px; border-bottom: 1px solid rgba(255,255,255,.06); }
+.clitems li:last-child { border-bottom: 0; }
+.clitems label { flex: 1; display: flex; align-items: center; gap: 10px; min-height: 44px; cursor: pointer; font-size: 15px; }
+.clitems input { width: 20px; height: 20px; flex: none; accent-color: var(--c); }
+.clitems li.done span { color: var(--mute); text-decoration: line-through; text-decoration-color: rgba(255,255,255,.3); }
+.pinbtn { flex: none; width: 40px; height: 40px; border: 0; border-radius: 50%; background: none; cursor: pointer; display: grid; place-items: center; }
+.pinbtn svg { width: 20px; height: 20px; fill: var(--mute); }
+.pinbtn:hover svg, .pinbtn:focus-visible svg { fill: var(--accent); }
+
+/* Install */
+.steps { margin: 0 0 6px; padding-left: 22px; }
+.steps li { margin: 4px 0; }
+.note { font-size: 14px; color: var(--mute); background: var(--bg2); border-left: 3px solid var(--accent); border-radius: 8px; padding: 10px 12px; margin: 10px 0 0; }
 
 /* ---------- Layers ---------- */
 .lbar { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin: 10px 0; }
@@ -133,6 +165,12 @@ textarea { resize: vertical; font-size: 13px; margin-top: 8px; word-break: break
 .sresults small { display: block; color: var(--mute); font-size: 13px; }
 
 /* ---------- Map bits ---------- */
+/* Place names (HTML markers that ignore taps so the icons under them still work) */
+.plabel { pointer-events: none; white-space: nowrap; color: #fff; font: 700 12px/1 "Barlow Condensed", Barlow, sans-serif; letter-spacing: .07em; text-transform: uppercase; text-shadow: 0 0 2px #000, 0 0 6px rgba(0,0,0,.9), 0 1px 2px #000; opacity: .92; }
+.plabel.regional { font-size: 14px; }
+.plabel.major { font-size: 18px; letter-spacing: .09em; }
+.plabel.off { display: none; }
+.plabel.clash { visibility: hidden; }
 .maplibregl-popup-content { background: var(--bg); color: var(--ink); border-radius: 12px; padding: 12px 14px; box-shadow: 0 8px 30px rgba(0,0,0,.45); max-height: 70vh; overflow-y: auto; }
 .maplibregl-popup-tip { border-top-color: var(--bg) !important; border-bottom-color: var(--bg) !important; }
 .maplibregl-popup-close-button { color: var(--mute); font-size: 22px; width: 36px; height: 36px; }
@@ -192,7 +230,7 @@ dialog h2 { font-size: 24px; margin-bottom: 8px; }
 
 /* Desktop: panel sits beside the map */
 @media (min-width: 761px) {
-  .fabs { top: 16px; bottom: auto; }
+  .fabs { top: max(16px, env(safe-area-inset-top)); bottom: auto; }
   body.panel-open .maplibregl-ctrl-bottom-left { left: var(--w); }
 }
 /* Phones: panel becomes a bottom sheet */
@@ -205,7 +243,9 @@ dialog h2 { font-size: 24px; margin-bottom: 8px; }
   .maplibregl-ctrl-top-right { top: env(safe-area-inset-top, 0px); }
   /* While typing: the panel fills the space above the keyboard (set from JS) and drops
      the title, progress and grade filter so the results have room. */
-  body.kb #panel { bottom: auto; border-radius: 0; border-top: 0; transition: none; }
+  body.kb #panel { bottom: auto; border-radius: 0; border-top: 0; transition: none; box-shadow: none; padding-top: env(safe-area-inset-top, 0px); }
+  /* covers the map above the panel while the keyboard slides in or out */
+  body.kb #panel::before { content: ""; position: absolute; left: 0; right: 0; bottom: 100%; height: 100vh; background: var(--bg); }
   body.kb .ph, body.kb .summary, body.kb .chips { display: none; }
   body.kb .seg { margin: 8px 0 6px; }
 }

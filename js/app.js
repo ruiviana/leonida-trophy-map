@@ -113,7 +113,7 @@
     }
     let n = 0, total = 0;
     for (const k of keys) for (const m of cats.get(k).markers) { total++; if (S.done[m.key]) n++; }
-    return { n, of: p.target || total, label: 'ticked on the map' };
+    return { n, of: p.target || total, label: 'ticked' };
   }
 
   // ---------- Header progress ----------
@@ -133,34 +133,74 @@
   const cup = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h10v2h3v3a4 4 0 0 1-4 4h-.3A5 5 0 0 1 13 14.9V17h3v3H8v-3h3v-2.1A5 5 0 0 1 8.3 12H8a4 4 0 0 1-4-4V5h3V3zm10 4v3a2 2 0 0 0 1-2V7h-1zM6 7v1a2 2 0 0 0 1 1.7V7H6z"/></svg>';
   const tick = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9.5 16.2 5.3 12l-1.4 1.4 5.6 5.6L20.1 8.4 18.7 7z"/></svg>';
 
+  // Checklists: the markers behind a trophy, ticked straight from the trophy list.
+  const pin = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a7 7 0 0 0-7 7c0 5.2 7 13 7 13s7-7.8 7-13a7 7 0 0 0-7-7zm0 9.5A2.5 2.5 0 1 1 12 6.5a2.5 2.5 0 0 1 0 5z"/></svg>';
+  const openCl = new Set();      // trophy ids whose checklist is open
+  const openCat = new Set();     // "trophyId|categoryKey" open inside a checklist
+  const listSpec = t => t.checklist || t.progress || null;
+  const byName = (a, b) => markerName(a).localeCompare(markerName(b), 'en', { numeric: true });
+  function catProgress(k) { const c = cats.get(k); let n = 0; for (const m of c.markers) if (S.done[m.key]) n++; return [n, c.markers.length]; }
+  function itemsHtml(k) {
+    return `<ul class="clitems">${cats.get(k).markers.slice().sort(byName).map(m => {
+      const d = !!S.done[m.key];
+      return `<li class="${d ? 'done' : ''}"><label><input type="checkbox" data-tick="${esc(m.key)}" ${d ? 'checked' : ''}><span>${esc(markerName(m))}</span></label><button class="pinbtn" data-goto="${esc(m.key)}" aria-label="Show ${esc(markerName(m))} on the map">${pin}</button></li>`;
+    }).join('')}</ul>`;
+  }
+  function catBody(k) {
+    return `<div class="clacts"><button class="link" data-catmap="${esc(k)}">Show these on the map</button></div>${itemsHtml(k)}`;
+  }
+  function clBody(t) {
+    const keys = catKeys(listSpec(t));
+    if (keys.length === 1) return catBody(keys[0]);
+    return keys.map(k => {
+      const c = cats.get(k), [n, of] = catProgress(k), id = t.id + '|' + k, open = openCat.has(id);
+      return `<details class="clcat" data-clcat="${esc(id)}" ${open ? 'open' : ''}><summary><img src="${iconUrl(c.icon)}" alt="" loading="lazy" style="background:${colorOf(c.group)}" onerror="this.removeAttribute('src')"><span>${esc(c.name)}</span><small class="${n === of ? 'full' : ''}">${n === of ? '✓ ' : ''}${n} / ${of}</small></summary>${open ? catBody(k) : ''}</details>`;
+    }).join('');
+  }
+  function clHtml(t) {
+    const spec = listSpec(t);
+    if (!spec || !cats.size) return '';
+    const keys = catKeys(spec); if (!keys.length) return '';
+    let n = 0, of = 0;
+    for (const k of keys) { const [a, b] = catProgress(k); n += a; of += b; }
+    const open = openCl.has(t.id), pr = progressOf(t);
+    const same = pr && pr.label === 'ticked' && pr.of === of;   // the progress line already says n / of
+    return `<details class="cl" data-cl="${t.id}" ${open ? 'open' : ''}><summary>Checklist <small>${same ? `${of} on the map` : `${n} / ${of} ticked`}</small></summary><div class="clbody">${open ? clBody(t) : ''}</div></details>`;
+  }
+
   function renderTrophies() {
     const q = $('t-search').value.trim().toLowerCase();
+    // A search looks through every trophy, earned or not; the grade filter still applies.
     const rows = TROPHIES.filter(t => {
       const got = !!S.trophies[t.id];
-      if (S.filter === 'todo' && got) return false;
-      if (S.filter === 'done' && !got) return false;
+      if (!q && S.filter === 'todo' && got) return false;
+      if (!q && S.filter === 'done' && !got) return false;
       if (S.grade && t.grade !== S.grade) return false;
       return !q || (t.name + ' ' + t.desc + ' ' + t.tip).toLowerCase().includes(q);
     });
+    $('tab-trophies').classList.toggle('searching', !!q);
     for (const b of document.querySelectorAll('[data-filter]')) b.setAttribute('aria-pressed', b.dataset.filter === S.filter);
     for (const b of document.querySelectorAll('[data-grade]')) b.setAttribute('aria-pressed', b.dataset.grade === S.grade);
-    $('t-list').innerHTML = rows.length ? rows.map(t => {
+    const pb = document.querySelector('.pb'), top = pb.scrollTop;
+    $('t-list').innerHTML = (q ? `<li class="snote">Searching all trophies, earned or not</li>` : '') + (rows.length ? rows.map(t => {
       const got = !!S.trophies[t.id], pr = progressOf(t);
       const pct = pr ? Math.min(100, Math.round(pr.n / pr.of * 100)) : 0;
       return `<li class="tro g-${t.grade}${got ? ' got' : ''}">
         <button class="chk" data-trophy="${t.id}" aria-pressed="${got}" aria-label="${got ? 'Earned' : 'Mark as earned'}: ${esc(t.name)}">${got ? tick : cup}</button>
         <div class="tb">
           <h3>${esc(t.name)}</h3>
-          <p class="meta"><span class="grade">${GRADES[t.grade]}</span> · ${TYPES[t.type] || ''}</p>
+          <p class="meta"><span class="grade">${GRADES[t.grade]}</span> · ${TYPES[t.type] || ''}${got ? ' · <b class="earned">Earned</b>' : ''}</p>
           <p class="desc">${esc(t.desc)}</p>
           <p class="tip">${esc(t.tip)}</p>
           ${pr ? `<div class="pbar" aria-hidden="true"><i style="width:${pct}%"></i></div><p class="pnote">${pr.n} / ${pr.of} ${pr.label}</p>` : ''}
+          ${clHtml(t)}
           <div class="acts">
             ${t.map ? `<button class="btn" data-show="${t.id}">Show on map</button>` : ''}
             <a class="btn ghost" href="${esc(t.guide || TROPHY_META.source)}" target="_blank" rel="noopener">Guide ↗</a>
           </div>
         </div></li>`;
-    }).join('') : `<li class="empty">${S.filter === 'todo' && !S.grade && !q ? 'Every trophy is earned. Nice work.' : 'No trophies match.'}</li>`;
+    }).join('') : `<li class="empty">${S.filter === 'todo' && !S.grade && !q ? 'Every trophy is earned. Nice work.' : 'No trophies match.'}</li>`);
+    pb.scrollTop = top;
     renderSummary();
   }
 
@@ -301,6 +341,43 @@
     map.on('mouseleave', 'pts', () => { map.getCanvas().style.cursor = ''; });
   }
 
+  // District and island names, shown at the zoom levels GTAVIMap gives them.
+  // Where two would overlap, the more important one stays (major, then regional, then local).
+  const labels = [];
+  function initLabels() {
+    for (const r of regions) {
+      if (!r.title || !Number.isFinite(r.x)) continue;
+      const el = document.createElement('div');
+      el.className = 'plabel' + (r.importance === 'major' ? ' major' : r.importance === 'regional' ? ' regional' : '');
+      el.textContent = r.title;
+      const ll = toLngLat(r.x, r.y);
+      new maplibregl.Marker({ element: el, anchor: 'center' }).setLngLat(ll).addTo(map);
+      labels.push({ el, ll, min: r.minZoom ?? 8, max: r.maxZoom ?? 99, rank: r.importance === 'major' ? 0 : r.importance === 'regional' ? 1 : 2, w: 0, h: 0 });
+    }
+    labels.sort((a, b) => a.rank - b.rank);
+    map.on('zoom', updateLabels);
+    map.on('moveend', declutter);
+    updateLabels(); declutter();
+  }
+  function updateLabels() {
+    if (!map) return;
+    const z = map.getZoom();
+    for (const l of labels) l.el.classList.toggle('off', !S.labels || z < l.min || z >= l.max);
+  }
+  function declutter() {
+    if (!map || !S.labels) return;
+    const taken = [];
+    for (const l of labels) {
+      if (l.el.classList.contains('off')) continue;
+      if (!l.w) { l.w = l.el.offsetWidth; l.h = l.el.offsetHeight; }
+      const p = map.project(l.ll);
+      const box = [p.x - l.w / 2 - 6, p.y - l.h / 2 - 3, p.x + l.w / 2 + 6, p.y + l.h / 2 + 3];
+      const hit = taken.some(t => box[0] < t[2] && box[2] > t[0] && box[1] < t[3] && box[3] > t[1]);
+      l.el.classList.toggle('clash', hit);
+      if (!hit) taken.push(box);
+    }
+  }
+
   function setNight(on) {
     S.night = on; save();
     $('night').setAttribute('aria-pressed', on);
@@ -402,6 +479,14 @@
     const wide = innerWidth > 760;
     map.fitBounds(b, { padding: { top: 60, bottom: wide ? 60 : innerHeight * 0.3, left: wide ? 440 : 40, right: 60 }, maxZoom: 14, duration: 900 });
   }
+  function showCats(keys) {
+    keys = keys.filter(k => cats.has(k)); if (!keys.length || !map) return;
+    if (placePin) { placePin.remove(); placePin = null; }
+    S.layers = keys; save(); renderLayers(); drawMarkers();
+    if (phone()) closePanel();
+    fit(keys.flatMap(k => cats.get(k).markers.map(m => m.ll)));
+    toast(`Showing ${keys.length === 1 ? cats.get(keys[0]).name : keys.length + ' layers'}`);
+  }
   function showPlace(name) {
     const r = regions.find(x => x.title === name);
     if (!r) return null;
@@ -454,22 +539,40 @@
   }
 
   // ---------- Panel, tabs, toast ----------
+  const tabTop = {};   // each tab keeps its own scroll position
   function setTab(tab) {
+    const pb = document.querySelector('.pb');
+    if (S.tab && S.tab !== tab) tabTop[S.tab] = pb.scrollTop;
+    const was = S.tab;
     S.tab = tab; save();
     for (const b of document.querySelectorAll('[role=tab]')) {
       const on = b.dataset.tab === tab;
       b.setAttribute('aria-selected', on);
       $(b.getAttribute('aria-controls')).hidden = !on;
     }
+    if (was !== tab) pb.scrollTop = tabTop[tab] || 0;
   }
-  // iPhone/Android keyboards shrink the visible area; size the panel to it while an input has focus.
+  // Phone keyboards shrink the visible area. While one is up over the panel's search box,
+  // the panel is sized to the space above it. iPhone can hide the keyboard and keep the box
+  // focused, so the keyboard counts as up only while the visible height has really shrunk.
+  let fullH = 0, kbOn = false;
   function fitKeyboard() {
     const vv = window.visualViewport, a = document.activeElement;
-    const typing = phone() && document.body.classList.contains('panel-open') && a && a.closest && a.closest('#panel') && /^(INPUT|TEXTAREA)$/.test(a.tagName) && a.type !== 'checkbox' && a.type !== 'file';
-    document.body.classList.toggle('kb', !!typing);
+    const h = vv ? vv.height : innerHeight;
+    const focused = phone() && document.body.classList.contains('panel-open') && a && a.closest && a.closest('#panel') && /^(INPUT|TEXTAREA)$/.test(a.tagName) && !/^(checkbox|file|radio)$/.test(a.type);
+    // fullH: the height with no keyboard. Learnt while nothing is focused; if we only find out
+    // while typing, the layout height is the best guess (an iPhone keyboard doesn't change it).
+    if (!focused) fullH = Math.max(fullH, h);
+    else if (!fullH) fullH = innerHeight;
+    const up = !!focused && h < fullH * 0.82;
+    document.body.classList.toggle('kb', up);
     const p = $('panel');
-    if (typing && vv) { p.style.top = vv.offsetTop + 'px'; p.style.height = vv.height + 'px'; }
-    else { p.style.top = ''; p.style.height = ''; }
+    if (up) { p.style.top = (vv ? vv.offsetTop : 0) + 'px'; p.style.height = h + 'px'; }
+    else {
+      p.style.top = ''; p.style.height = '';
+      if (kbOn) window.scrollTo(0, 0);   // undo the page shift iOS leaves behind
+    }
+    kbOn = up;
   }
   function openPanel(tab) { if (tab) setTab(tab); closeDetail(); document.body.classList.add('panel-open'); }
   function closePanel() { document.body.classList.remove('panel-open'); }
@@ -495,6 +598,22 @@
     } catch (e) { toast('That backup could not be read.'); return false; }
   }
 
+  // ---------- Install as an app ----------
+  let installPrompt = null;
+  const standalone = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+  function renderInstall() {
+    const ios = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+    let html;
+    if (standalone()) html = '<p>You’re using the installed app.</p>';
+    else if (installPrompt) html = '<p>Install the map as an app: it gets its own icon and opens full screen.</p><button id="install-btn" class="btn">Install app</button>';
+    else if (ios) html = '<ol class="steps"><li>Open this page in <b>Safari</b>.</li><li>Tap the <b>Share</b> button (square with an arrow).</li><li>Choose <b>Add to Home Screen</b>, then <b>Add</b>.</li></ol>';
+    else html = '<p>Open your browser’s menu and choose <b>Install app</b> or <b>Add to Home screen</b>.</p>';
+    $('install-body').innerHTML = html;
+    $('install-note').hidden = standalone();
+    const b = $('install-btn');
+    if (b) b.addEventListener('click', async () => { installPrompt.prompt(); await installPrompt.userChoice.catch(() => { }); installPrompt = null; renderInstall(); });
+  }
+
   // ---------- Events ----------
   function bind() {
     document.addEventListener('click', e => {
@@ -502,6 +621,7 @@
       if (!el) return;
       const d = el.dataset;
       if (d.done) { toggleDone(d.done); return; }
+      if (d.catmap) { showCats([d.catmap]); return; }
       if (d.zoom !== undefined) { openLightbox(+d.zoom); return; }
       if (d.trophy) {
         if (S.trophies[d.trophy]) delete S.trophies[d.trophy]; else S.trophies[d.trophy] = Date.now();
@@ -527,6 +647,23 @@
       sm.textContent = n ? n + ' shown' : e.target.closest('details').querySelectorAll('[data-cat]').length;
     });
     $('t-search').addEventListener('input', renderTrophies);
+    $('t-list').addEventListener('change', e => { const k = e.target.dataset.tick; if (k) toggleDone(k); });
+    // <details> toggle events don't bubble, so listen in the capture phase
+    $('t-list').addEventListener('toggle', e => {
+      const el = e.target;
+      if (el.dataset.cl) {
+        el.open ? openCl.add(el.dataset.cl) : openCl.delete(el.dataset.cl);
+        const t = TROPHIES.find(x => x.id === el.dataset.cl), body = el.querySelector('.clbody');
+        if (el.open && t && !body.childElementCount) body.innerHTML = clBody(t);
+      } else if (el.dataset.clcat) {
+        el.open ? openCat.add(el.dataset.clcat) : openCat.delete(el.dataset.clcat);
+        if (el.open && !el.querySelector('.clitems')) el.insertAdjacentHTML('beforeend', catBody(el.dataset.clcat.split('|')[1]));
+      }
+    }, true);
+    $('labels').addEventListener('change', e => { S.labels = e.target.checked; save(); updateLabels(); declutter(); });
+    addEventListener('beforeinstallprompt', e => { e.preventDefault(); installPrompt = e; renderInstall(); });
+    addEventListener('appinstalled', () => { installPrompt = null; renderInstall(); });
+    addEventListener('orientationchange', () => { fullH = 0; setTimeout(fitKeyboard, 300); });
     $('s-input').addEventListener('input', e => searchMarkers(e.target.value));
     $('close-panel').addEventListener('click', closePanel);
     $('night').addEventListener('click', () => setNight(!S.night));
@@ -580,7 +717,12 @@
 
   // ---------- Start ----------
   async function start() {
+    if (S.labels === undefined) S.labels = true;
     $('hide-done').checked = S.hideDone;
+    $('labels').checked = S.labels;
+    renderInstall();
+    fitKeyboard();
+    if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) navigator.serviceWorker.register('sw.js').catch(() => { });
     setNight(S.night);
     setTab(S.tab);
     if (innerWidth > 760) document.body.classList.add('panel-open');
@@ -590,6 +732,7 @@
       await Promise.all([loadData(), initMap()]);
       $('load-status').textContent = '';
       document.body.classList.add('ready');
+      initLabels();
       renderLayers(); renderTrophies(); await drawMarkers();
     } catch (e) {
       console.error(e);

@@ -151,7 +151,7 @@ window.TROPHIES = [
     desc: 'Complete 50 Challenges.',
     tip: 'Any 50 of the 80 challenges (Progress › Challenges). 100% needs 70, so skip the hardest.',
     guide: PPX('gta-6-all-challenges-guide'),
-    map: { group: 'challenges' } },
+    map: { group: 'challenges' }, checklist: { group: 'challenges' } },
 
   { id: 'hot-together', name: 'Hot Together', grade: 'bronze', type: 'misc',
     desc: 'Lose a 4 star Wanted Level with your partner and escape the heat.',
@@ -200,7 +200,8 @@ window.TROPHIES = [
     desc: 'Rob an Illegal Operation belonging to each gang.',
     tip: 'One operation from each gang is enough. 100% needs all of them.',
     guide: PPX('gta-6-all-illegal-gang-operations-locations'),
-    map: { group: 'illegal_operations' } },
+    map: { group: 'illegal_operations' },
+    checklist: { cats: ['native_operation_the_guardia_brothers', 'native_operation_final_chapter', 'native_operation_kingfishers', 'native_operation_kolt_associates', 'native_operation_la_polilla_negra', 'native_operation_m7', 'native_operation_ptt_youngin', 'native_operation_san4san'] } },
   { id: 'in-the-beginning', name: 'In The Beginning…', grade: 'bronze', type: 'misc',
     desc: 'Enjoy a cocktail with a view on Ocean Beach.',
     tip: 'Buy an Apple Martini at Ocean View Rooftop Bar and drink it next to the bar.',

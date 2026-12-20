@@ -2,11 +2,13 @@
 
 A fan-made GTA VI companion: an interactive map of Leonida with a full trophy checklist.
 
-- **Trophies** – all 55 trophies with grade, in-game description and a short tip. Tick the ones you've earned; filter by to do / earned and by grade.
+- **Trophies** – all 55 trophies with grade, in-game description and a short tip. Tick the ones you've earned; filter by to do / earned and by grade. A search looks through every trophy, earned or not.
+- **Checklists** – trophies that need a set of places (meditations, shooting ranges, WAiNK spots, card sets, gang operations…) have a checklist: tick each place there, or tap its pin to see it on the map.
 - **Show on map** – shows only the markers that matter for a trophy (WAiNK spots, card sets, stunts, drone races, meditation spots, Ocean View Rooftop Bar, Mile Zero Air Station…).
 - **Progress from the map** – tick markers as done and trophies like *You WAiNKer!* (x / 100), *Cunning Stunts* (x / 250) or *Don't Touch My Deck* (sets complete) count up.
-- **Map layers** – every GTAVIMap category, with search, day/night map and "hide done".
-- **Sync & backup** – progress is saved in the browser. Copy a backup code on one device and paste it on another, or download a backup file.
+- **Map layers** – every GTAVIMap category, with search, day/night map, "hide done" and place names.
+- **Install as an app** – on a phone it can be added to the home screen; it then opens full screen and works offline once loaded (map tiles you haven't viewed still need a connection).
+- **App & sync** – progress is saved in the browser (the installed app has its own copy). Copy a backup code on one device and paste it on another, or download a backup file.
 
 It's a static site (plain HTML, CSS and JavaScript, no build step), so GitHub Pages can host it.
 
@@ -24,11 +26,13 @@ Unofficial fan project, not affiliated with Rockstar Games, GTAVIMap or PowerPyx
 - `index.html` – page layout
 - `css/style.css` – styles
 - `js/trophies.js` – trophy list, tips and which map layers each trophy uses
-- `js/app.js` – map, markers, progress and backup
+- `js/app.js` – map, markers, checklists, place names, progress and backup
+- `sw.js` – offline support for the installed app
+- `manifest.webmanifest`, `icons/` – app name and icons
 
 ## Updating
 
-GitHub Pages lets browsers cache files for 10 minutes. After changing `css/style.css` or a file in `js/`, change the `?v=` number on its link in `index.html`, so phones load the new file together with the new page.
+GitHub Pages lets browsers cache files for 10 minutes, and the installed app keeps its own copy. After changing `css/style.css` or a file in `js/`, change the `?v=` number on the links in `index.html` and set `VERSION` in `sw.js` to the same number, so phones and the app load the new files together with the new page.
 
 ## Run locally
 
