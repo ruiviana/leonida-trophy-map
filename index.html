@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Leonida trophy map</title>
+<meta name="description" content="Fan-made GTA VI companion: an interactive map of Leonida with a full trophy checklist. Tick trophies, show the related collectibles on the map and mark markers as done.">
+<meta name="theme-color" content="#1d1426">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="vendor/maplibre-gl.css">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<div id="map" aria-label="Map of Leonida"></div>
+
+<aside id="panel" aria-label="Trophies and map layers">
+  <header class="ph">
+    <div class="brand">
+      <h1>Leonida trophy map</h1>
+      <p>Fan-made GTA VI companion</p>
+    </div>
+    <button id="close-panel" class="icon-btn" aria-label="Close panel">✕</button>
+  </header>
+
+  <section class="summary" aria-label="Trophy progress">
+    <div class="sum-top"><strong id="sum-count">0 / 55</strong><span id="sum-pct">0%</span></div>
+    <div class="sum-track"><i id="sum-bar"></i></div>
+    <div id="sum-grades" class="sum-grades"></div>
+  </section>
+
+  <nav class="tabs" role="tablist">
+    <button role="tab" data-tab="trophies" aria-controls="tab-trophies" aria-selected="true">Trophies</button>
+    <button role="tab" data-tab="layers" aria-controls="tab-layers" aria-selected="false">Map layers</button>
+    <button role="tab" data-tab="backup" aria-controls="tab-backup" aria-selected="false">Sync &amp; backup</button>
+  </nav>
+
+  <div class="pb">
+    <section id="tab-trophies" role="tabpanel">
+      <input id="t-search" type="search" placeholder="Search trophies" aria-label="Search trophies" autocomplete="off">
+      <div class="seg" role="group" aria-label="Show">
+        <button data-filter="todo">To do</button>
+        <button data-filter="done">Earned</button>
+        <button data-filter="all">All</button>
+      </div>
+      <div id="grade-row" class="chips" role="group" aria-label="Grade">
+        <button data-grade="platinum" class="g-platinum"><i></i>Platinum</button>
+        <button data-grade="gold" class="g-gold"><i></i>Gold</button>
+        <button data-grade="silver" class="g-silver"><i></i>Silver</button>
+        <button data-grade="bronze" class="g-bronze"><i></i>Bronze</button>
+      </div>
+      <ul id="t-list" class="tlist"></ul>
+      <p class="fine">55 trophies · no missable or online trophies · about 200 hours to platinum. Trophy names and descriptions are the in-game texts; the trophy list follows the <a href="https://www.powerpyx.com/gta-6-grand-theft-auto-vi-trophy-guide-roadmap/" target="_blank" rel="noopener">PowerPyx trophy guide</a>.</p>
+    </section>
+
+    <section id="tab-layers" role="tabpanel" hidden>
+      <input id="s-input" type="search" placeholder="Search markers, e.g. bottle, Kingpin" aria-label="Search markers" autocomplete="off">
+      <ul id="s-results" class="sresults"></ul>
+      <div class="lbar">
+        <button id="night" class="btn ghost" aria-pressed="false">Day map</button>
+        <label class="switch-row"><input id="hide-done" type="checkbox"> Hide done</label>
+      </div>
+      <div class="lbar">
+        <button id="trophy-layers" class="btn ghost">Show trophy layers</button>
+        <button id="hide-layers" class="btn ghost">Hide all</button>
+      </div>
+      <p id="l-count" class="fine"></p>
+      <div id="l-list"></div>
+    </section>
+
+    <section id="tab-backup" role="tabpanel" hidden>
+      <h2>Use it on all your devices</h2>
+      <p>Your ticks are saved in this browser. To carry them to your phone, console browser or another computer, copy a backup code here and paste it there.</p>
+      <div class="lbar">
+        <button id="b-copy" class="btn">Copy backup code</button>
+        <button id="b-apply" class="btn ghost">Restore from code</button>
+      </div>
+      <textarea id="b-code" rows="4" placeholder="Paste a backup code here, then tap Restore from code" aria-label="Backup code"></textarea>
+      <h2>Backup file</h2>
+      <div class="lbar">
+        <button id="b-export" class="btn ghost">Download backup</button>
+        <button id="b-import" class="btn ghost">Load backup file</button>
+        <input id="b-file" type="file" accept="application/json,.json" hidden>
+      </div>
+      <h2>Start over</h2>
+      <button id="b-reset" class="btn danger">Clear all progress</button>
+      <h2>Credits</h2>
+      <p class="fine">Map tiles, markers, names and hints come from <a href="https://jeanropke.github.io/GTAVIMap/" target="_blank" rel="noopener">GTAVIMap</a> by Jean Ropke, which allows reuse of its data. Map imagery belongs to Rockstar Games. Trophy list from <a href="https://www.powerpyx.com/gta-6-grand-theft-auto-vi-trophy-guide-roadmap/" target="_blank" rel="noopener">PowerPyx</a>. This is an unofficial fan project and isn't affiliated with Rockstar Games, GTAVIMap or PowerPyx.</p>
+    </section>
+  </div>
+  <p id="load-status" class="load" role="status">Loading map data…</p>
+</aside>
+
+<div class="fabs">
+  <button class="fab" data-open="trophies">Trophies</button>
+  <button class="fab" data-open="layers">Layers</button>
+</div>
+<div id="toast" role="status" aria-live="polite"></div>
+
+<dialog id="reset-dlg">
+  <form method="dialog">
+    <h2>Clear all progress?</h2>
+    <p>This removes every earned trophy and every marker you ticked in this browser.</p>
+    <div class="lbar"><button class="btn ghost" value="no">Cancel</button><button id="reset-yes" class="btn danger" value="yes">Clear progress</button></div>
+  </form>
+</dialog>
+
+<script src="vendor/maplibre-gl.js"></script>
+<script src="vendor/pmtiles.js"></script>
+<script src="js/trophies.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
