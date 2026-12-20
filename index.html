@@ -97,6 +97,24 @@
   <button class="fab" data-open="trophies">Trophies</button>
   <button class="fab" data-open="layers">Layers</button>
 </div>
+<section id="detail" aria-label="Marker details" hidden>
+  <button id="detail-close" class="icon-btn" aria-label="Close details">✕</button>
+  <div id="detail-body"></div>
+</section>
+
+<div id="lightbox" role="dialog" aria-modal="true" aria-labelledby="lb-title" hidden>
+  <header class="lb-bar">
+    <p id="lb-title"></p>
+    <span id="lb-count"></span>
+    <a id="lb-open" class="icon-btn" href="#" target="_blank" rel="noopener" aria-label="Open original picture">↗</a>
+    <button id="lb-close" class="icon-btn" aria-label="Close picture">✕</button>
+  </header>
+  <div id="lb-stage">
+    <button id="lb-prev" class="icon-btn lb-nav" aria-label="Previous picture">‹</button>
+    <img id="lb-img" alt="Picture of this spot">
+    <button id="lb-next" class="icon-btn lb-nav" aria-label="Next picture">›</button>
+  </div>
+</div>
 <div id="toast" role="status" aria-live="polite"></div>
 
 <dialog id="reset-dlg">

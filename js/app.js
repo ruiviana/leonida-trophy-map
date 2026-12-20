@@ -295,6 +295,7 @@
       paint: { 'icon-opacity': ['case', ['==', ['get', 'd'], 1], 0.35, 1] }
     });
     map.on('click', 'pts', e => openMarker(e.features[0].properties.k));
+    map.on('click', e => { if (!map.queryRenderedFeatures(e.point, { layers: ['pts'] }).length) closeDetail(); });
     map.on('moveend', () => { const c = map.getCenter(); S.view = { c: [c.lng, c.lat], z: map.getZoom() }; save(); });
     map.on('mouseenter', 'pts', () => { map.getCanvas().style.cursor = 'pointer'; });
     map.on('mouseleave', 'pts', () => { map.getCanvas().style.cursor = ''; });
@@ -310,17 +311,22 @@
     map.setPaintProperty('bg', 'background-color', on ? '#272962' : '#549cb4');
   }
 
-  // ---------- Marker popup ----------
+  // ---------- Marker details (popup on wide screens, bottom card on phones) ----------
+  const phone = () => innerWidth <= 760;
+  let current = null;            // key of the marker whose details are open
   function mediaUrl(p) { return /^https?:/.test(p) ? p : MEDIA + String(p).replace(/^\//, ''); }
+  const shotsOf = m => (Array.isArray(m.shot) ? m.shot : m.shot ? [m.shot] : []).filter(x => typeof x === 'string').map(mediaUrl);
   function popupHtml(m) {
     const c = cats.get(m.cat), done = !!S.done[m.key];
     const hint = T('base.' + m.key + '.hint'), spoiler = T('base.' + m.key + '.spoiler');
-    const desc = T('base.' + m.key + '.desc') || (m.desc ? T('base.' + m.desc + '.desc') : '') || T('base.' + m.cat + '.desc');
+    const shots = shotsOf(m);
+    // Like GTAVIMap: skip the generic "marker points to the object" note when there is a picture.
+    const generic = shots.length && /^(native_card_fixture|native_meteorites)$/.test(m.desc || m.cat);
+    const desc = generic ? '' : T('base.' + m.key + '.desc') || (m.desc ? T('base.' + m.desc + '.desc') : '') || T('base.' + m.cat + '.desc');
     const spoil2 = !spoiler && m.desc ? T('base.' + m.desc + '.spoiler') : '';
-    const shots = (Array.isArray(m.shot) ? m.shot : m.shot ? [m.shot] : []).slice(0, 2);
     const list = Array.isArray(m.checklist) ? m.checklist.flatMap(g => g.items || []).slice(0, 8) : [];
     return `<div class="pop">
-      ${shots.map(s => `<a href="${esc(mediaUrl(s))}" target="_blank" rel="noopener"><img class="shot" src="${esc(mediaUrl(s))}" alt="Screenshot of this spot" loading="lazy"></a>`).join('')}
+      ${shots.length ? `<div class="gallery">${shots.map((u, i) => `<button class="shotbtn" data-zoom="${i}" aria-label="Open picture ${i + 1} full screen"><img class="shot" src="${esc(u)}" alt="Picture of this spot" loading="lazy">${shots.length > 1 ? `<span class="shotn">${i + 1} / ${shots.length}</span>` : ''}</button>`).join('')}</div>` : ''}
       <p class="pcat">${esc(c.name)}</p>
       <h3>${esc(markerName(m))}</h3>
       ${hint ? `<p>${esc(hint)}</p>` : ''}
@@ -333,19 +339,58 @@
   }
   function openMarker(key, fly) {
     const m = markers.get(key); if (!m) return;
-    if (popup) popup.remove();
-    popup = new maplibregl.Popup({ maxWidth: '300px', offset: 14, focusAfterOpen: false })
+    current = key;
+    if (popup) { popup.remove(); popup = null; }
+    if (phone()) {
+      $('detail-body').innerHTML = popupHtml(m);
+      $('detail').hidden = false;
+      $('detail-body').scrollTop = 0;
+      document.body.classList.add('detail-open');
+      // keep the marker visible above the card
+      map.easeTo({ center: m.ll, zoom: fly ? Math.max(map.getZoom(), 13.5) : map.getZoom(), offset: [0, -innerHeight * 0.22], duration: 600 });
+      return;
+    }
+    popup = new maplibregl.Popup({ maxWidth: '320px', offset: 14, focusAfterOpen: false })
       .setLngLat(m.ll).setHTML(popupHtml(m)).addTo(map);
-    popup.getElement().addEventListener('click', e => {
-      const b = e.target.closest('[data-done]'); if (!b) return;
-      toggleDone(b.dataset.done);
-      popup.setHTML(popupHtml(m));
-    });
+    popup.on('close', () => { if (current === key && $('detail').hidden) current = null; });
     if (fly) map.flyTo({ center: m.ll, zoom: Math.max(map.getZoom(), 13.5) });
   }
+  function refreshDetails() {
+    const m = current && markers.get(current); if (!m) return;
+    if (popup) popup.setHTML(popupHtml(m));
+    if (!$('detail').hidden) $('detail-body').innerHTML = popupHtml(m);
+  }
+  function closeDetail() {
+    $('detail').hidden = true;
+    document.body.classList.remove('detail-open');
+  }
+
+  // ---------- Full-screen pictures ----------
+  let lb = { shots: [], i: 0 };
+  function showShot() {
+    const img = $('lb-img');
+    $('lightbox').classList.add('loading');
+    img.onload = img.onerror = () => $('lightbox').classList.remove('loading');
+    img.src = lb.shots[lb.i];
+    $('lb-count').textContent = lb.shots.length > 1 ? `${lb.i + 1} / ${lb.shots.length}` : '';
+    $('lb-prev').hidden = $('lb-next').hidden = lb.shots.length < 2;
+    $('lb-open').href = lb.shots[lb.i];
+  }
+  function openLightbox(i) {
+    const m = current && markers.get(current); if (!m) return;
+    lb = { shots: shotsOf(m), i: Math.max(0, i) };
+    if (!lb.shots.length) return;
+    $('lb-title').textContent = markerName(m);
+    $('lightbox').hidden = false;
+    showShot();
+    $('lb-close').focus();
+  }
+  function stepShot(d) { if (lb.shots.length > 1) { lb.i = (lb.i + d + lb.shots.length) % lb.shots.length; showShot(); } }
+  function closeLightbox() { $('lightbox').hidden = true; $('lb-img').removeAttribute('src'); }
+
   function toggleDone(key) {
     if (S.done[key]) delete S.done[key]; else S.done[key] = 1;
-    save(); drawMarkers(); renderTrophies(); renderLayers();
+    save(); drawMarkers(); renderTrophies(); renderLayers(); refreshDetails();
   }
 
   // ---------- Show a trophy on the map ----------
@@ -417,7 +462,7 @@
       $(b.getAttribute('aria-controls')).hidden = !on;
     }
   }
-  function openPanel(tab) { if (tab) setTab(tab); document.body.classList.add('panel-open'); }
+  function openPanel(tab) { if (tab) setTab(tab); closeDetail(); document.body.classList.add('panel-open'); }
   function closePanel() { document.body.classList.remove('panel-open'); }
   let toastTimer;
   function toast(msg) {
@@ -447,6 +492,8 @@
       const el = e.target.closest('button, a');
       if (!el) return;
       const d = el.dataset;
+      if (d.done) { toggleDone(d.done); return; }
+      if (d.zoom !== undefined) { openLightbox(+d.zoom); return; }
       if (d.trophy) {
         if (S.trophies[d.trophy]) delete S.trophies[d.trophy]; else S.trophies[d.trophy] = Date.now();
         save(); renderTrophies();
@@ -496,7 +543,23 @@
     $('b-apply').addEventListener('click', () => { if ($('b-code').value.trim()) applyBackup($('b-code').value); });
     $('b-reset').addEventListener('click', () => $('reset-dlg').showModal());
     $('reset-yes').addEventListener('click', () => { S.trophies = {}; S.done = {}; save(); renderTrophies(); renderLayers(); drawMarkers(); toast('Progress cleared.'); });
-    addEventListener('keydown', e => { if (e.key === 'Escape') closePanel(); });
+    $('detail-close').addEventListener('click', closeDetail);
+    $('lb-close').addEventListener('click', closeLightbox);
+    $('lb-prev').addEventListener('click', () => stepShot(-1));
+    $('lb-next').addEventListener('click', () => stepShot(1));
+    $('lightbox').addEventListener('click', e => { if (e.target.id === 'lightbox' || e.target.id === 'lb-stage') closeLightbox(); });
+    let sx = null;
+    $('lightbox').addEventListener('touchstart', e => { sx = e.touches.length === 1 ? e.touches[0].clientX : null; }, { passive: true });
+    $('lightbox').addEventListener('touchend', e => { if (sx === null) return; const dx = e.changedTouches[0].clientX - sx; if (Math.abs(dx) > 50) stepShot(dx < 0 ? 1 : -1); sx = null; });
+    addEventListener('keydown', e => {
+      if (!$('lightbox').hidden) {
+        if (e.key === 'Escape') closeLightbox();
+        else if (e.key === 'ArrowLeft') stepShot(-1);
+        else if (e.key === 'ArrowRight') stepShot(1);
+        return;
+      }
+      if (e.key === 'Escape') { if (!$('detail').hidden) closeDetail(); else closePanel(); }
+    });
   }
 
   // ---------- Start ----------
