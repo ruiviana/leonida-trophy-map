@@ -52,7 +52,10 @@ body.panel-open #panel { transform: none; }
 .tabs { display: flex; border-bottom: 1px solid var(--line); padding: 0 8px; }
 .tabs button { flex: 1; min-height: 44px; border: 0; background: none; color: var(--mute); font-weight: 600; font-size: 15px; cursor: pointer; border-bottom: 3px solid transparent; }
 .tabs button[aria-selected=true] { color: var(--ink); border-bottom-color: var(--accent); }
-.pb { flex: 1; overflow-y: auto; overscroll-behavior: contain; padding: 14px 16px calc(24px + var(--safe-b)); }
+.pb { flex: 1; overflow-y: auto; overscroll-behavior: contain; padding: 0 16px calc(24px + var(--safe-b)); }
+#tab-backup { padding-top: 14px; }
+/* search + filters stay at the top while the list scrolls */
+.tctl { position: sticky; top: 0; z-index: 2; background: var(--bg); margin: 0 -16px; padding: 14px 16px 2px; }
 .pb h2 { font-size: 22px; margin: 18px 0 8px; }
 .pb h2:first-child { margin-top: 4px; }
 .pb p { margin: 0 0 10px; }
@@ -194,12 +197,17 @@ dialog h2 { font-size: 24px; margin-bottom: 8px; }
 }
 /* Phones: panel becomes a bottom sheet */
 @media (max-width: 760px) {
-  #panel { top: auto; width: 100%; height: 78vh; height: 78dvh; border-right: 0; border-top: 1px solid var(--line); border-radius: 18px 18px 0 0; transform: translateY(100%); box-shadow: 0 -10px 40px rgba(0,0,0,.5); }
+  #panel { top: auto; width: 100%; height: 88vh; height: 88dvh; border-right: 0; border-top: 1px solid var(--line); border-radius: 18px 18px 0 0; transform: translateY(100%); box-shadow: 0 -10px 40px rgba(0,0,0,.5); }
   .ph { padding-top: 14px; }
   .brand h1 { font-size: 26px; }
   .summary { padding-bottom: 8px; }
   .sum-top strong { font-size: 24px; }
   .maplibregl-ctrl-top-right { top: env(safe-area-inset-top, 0px); }
+  /* While typing: the panel fills the space above the keyboard (set from JS) and drops
+     the title, progress and grade filter so the results have room. */
+  body.kb #panel { bottom: auto; border-radius: 0; border-top: 0; transition: none; }
+  body.kb .ph, body.kb .summary, body.kb .chips { display: none; }
+  body.kb .seg { margin: 8px 0 6px; }
 }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
 .cat img, .sresults img { border-radius: 50%; padding: 4px; }

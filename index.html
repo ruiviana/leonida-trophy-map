@@ -39,24 +39,28 @@
 
   <div class="pb">
     <section id="tab-trophies" role="tabpanel">
-      <input id="t-search" type="search" placeholder="Search trophies" aria-label="Search trophies" autocomplete="off">
-      <div class="seg" role="group" aria-label="Show">
-        <button data-filter="todo">To do</button>
-        <button data-filter="done">Earned</button>
-        <button data-filter="all">All</button>
-      </div>
-      <div id="grade-row" class="chips" role="group" aria-label="Grade">
-        <button data-grade="platinum" class="g-platinum"><i></i>Platinum</button>
-        <button data-grade="gold" class="g-gold"><i></i>Gold</button>
-        <button data-grade="silver" class="g-silver"><i></i>Silver</button>
-        <button data-grade="bronze" class="g-bronze"><i></i>Bronze</button>
+      <div class="tctl">
+        <input id="t-search" type="search" placeholder="Search trophies" aria-label="Search trophies" autocomplete="off" enterkeyhint="search">
+        <div class="seg" role="group" aria-label="Show">
+          <button data-filter="todo">To do</button>
+          <button data-filter="done">Earned</button>
+          <button data-filter="all">All</button>
+        </div>
+        <div id="grade-row" class="chips" role="group" aria-label="Grade">
+          <button data-grade="platinum" class="g-platinum"><i></i>Platinum</button>
+          <button data-grade="gold" class="g-gold"><i></i>Gold</button>
+          <button data-grade="silver" class="g-silver"><i></i>Silver</button>
+          <button data-grade="bronze" class="g-bronze"><i></i>Bronze</button>
+        </div>
       </div>
       <ul id="t-list" class="tlist"></ul>
       <p class="fine">55 trophies · no missable or online trophies · about 200 hours to platinum. Trophy names and descriptions are the in-game texts; the trophy list follows the <a href="https://www.powerpyx.com/gta-6-grand-theft-auto-vi-trophy-guide-roadmap/" target="_blank" rel="noopener">PowerPyx trophy guide</a>.</p>
     </section>
 
     <section id="tab-layers" role="tabpanel" hidden>
-      <input id="s-input" type="search" placeholder="Search markers, e.g. bottle, Kingpin" aria-label="Search markers" autocomplete="off">
+      <div class="tctl">
+        <input id="s-input" type="search" placeholder="Search markers, e.g. bottle, Kingpin" aria-label="Search markers" autocomplete="off" enterkeyhint="search">
+      </div>
       <ul id="s-results" class="sresults"></ul>
       <div class="lbar">
         <button id="night" class="btn ghost" aria-pressed="false">Day map</button>

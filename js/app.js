@@ -462,6 +462,15 @@
       $(b.getAttribute('aria-controls')).hidden = !on;
     }
   }
+  // iPhone/Android keyboards shrink the visible area; size the panel to it while an input has focus.
+  function fitKeyboard() {
+    const vv = window.visualViewport, a = document.activeElement;
+    const typing = phone() && document.body.classList.contains('panel-open') && a && a.closest && a.closest('#panel') && /^(INPUT|TEXTAREA)$/.test(a.tagName) && a.type !== 'checkbox' && a.type !== 'file';
+    document.body.classList.toggle('kb', !!typing);
+    const p = $('panel');
+    if (typing && vv) { p.style.top = vv.offsetTop + 'px'; p.style.height = vv.height + 'px'; }
+    else { p.style.top = ''; p.style.height = ''; }
+  }
   function openPanel(tab) { if (tab) setTab(tab); closeDetail(); document.body.classList.add('panel-open'); }
   function closePanel() { document.body.classList.remove('panel-open'); }
   let toastTimer;
@@ -543,6 +552,13 @@
     $('b-apply').addEventListener('click', () => { if ($('b-code').value.trim()) applyBackup($('b-code').value); });
     $('b-reset').addEventListener('click', () => $('reset-dlg').showModal());
     $('reset-yes').addEventListener('click', () => { S.trophies = {}; S.done = {}; save(); renderTrophies(); renderLayers(); drawMarkers(); toast('Progress cleared.'); });
+    if (window.visualViewport) {
+      visualViewport.addEventListener('resize', fitKeyboard);
+      visualViewport.addEventListener('scroll', fitKeyboard);
+    }
+    document.addEventListener('focusin', () => setTimeout(fitKeyboard, 0));
+    document.addEventListener('focusout', () => setTimeout(fitKeyboard, 60));
+    for (const id of ['t-search', 's-input']) $(id).addEventListener('keydown', e => { if (e.key === 'Enter') e.target.blur(); });
     $('detail-close').addEventListener('click', closeDetail);
     $('lb-close').addEventListener('click', closeLightbox);
     $('lb-prev').addEventListener('click', () => stepShot(-1));
