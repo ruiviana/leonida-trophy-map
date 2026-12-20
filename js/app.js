@@ -289,7 +289,7 @@
       id: 'pts', type: 'symbol', source: 'pts',
       layout: {
         'icon-image': ['get', 'ic'], 'icon-allow-overlap': true, 'icon-ignore-placement': true,
-        'icon-size': ['interpolate', ['linear'], ['zoom'], 8, 0.55, 12, 0.8, 16, 1],
+        'icon-size': ['interpolate', ['linear'], ['zoom'], 8, 0.3, 10, 0.45, 12, 0.7, 15, 1],
         'symbol-sort-key': ['-', 1, ['get', 'd']]
       },
       paint: { 'icon-opacity': ['case', ['==', ['get', 'd'], 1], 0.35, 1] }
