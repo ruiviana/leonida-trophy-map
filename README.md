@@ -26,6 +26,10 @@ Unofficial fan project, not affiliated with Rockstar Games, GTAVIMap or PowerPyx
 - `js/trophies.js` – trophy list, tips and which map layers each trophy uses
 - `js/app.js` – map, markers, progress and backup
 
+## Updating
+
+GitHub Pages lets browsers cache files for 10 minutes. After changing `css/style.css` or a file in `js/`, change the `?v=` number on its link in `index.html`, so phones load the new file together with the new page.
+
 ## Run locally
 
 ```
